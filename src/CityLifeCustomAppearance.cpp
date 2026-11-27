@@ -735,6 +735,18 @@ namespace CityLife
             Item* original = player->GetItemByGuid(ObjectGuid::Create<HighGuid::Item>(record.OriginalGuid));
             if (!original)
             {
+                // FlashWOW: an original that no longer exists anywhere (playerbots re-gears bots, destroying their
+                // old items) can never come back; keeping the journal for it only blocks the bot from City Life
+                // and logs this on every retry. Keep it only while the item still exists somewhere (mail, auction).
+                // COUNT(*) always returns a row, so a failed query (no result) keeps the journal.
+                QueryResult stillThere = CharacterDatabase.Query(
+                    "SELECT COUNT(*) FROM item_instance WHERE guid={}", record.OriginalGuid);
+                if (stillThere && stillThere->Fetch()[0].Get<uint64>() == 0)
+                {
+                    LOG_WARN("module", "[CityLife.Custom] Original item {} for {} no longer exists; its slot is left "
+                        "to the bot's own gear.", record.OriginalGuid, player->GetGUID().ToString());
+                    continue;
+                }
                 LOG_ERROR("module", "[CityLife.Custom] Original item {} missing for {}; recovery journal retained.",
                     record.OriginalGuid, player->GetGUID().ToString());
                 complete = false;
