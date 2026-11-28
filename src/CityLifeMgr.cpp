@@ -29,6 +29,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Player.h"
+#include "World.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "PositionValue.h"
@@ -165,31 +166,11 @@ namespace
 
     char const* RaceName(uint8 race)
     {
-        switch (race)
-        {
-            case RACE_HUMAN:
-                return "Human";
-            case RACE_ORC:
-                return "Orc";
-            case RACE_DWARF:
-                return "Dwarf";
-            case RACE_NIGHTELF:
-                return "Night Elf";
-            case RACE_UNDEAD_PLAYER:
-                return "Undead";
-            case RACE_TAUREN:
-                return "Tauren";
-            case RACE_GNOME:
-                return "Gnome";
-            case RACE_TROLL:
-                return "Troll";
-            case RACE_BLOODELF:
-                return "Blood Elf";
-            case RACE_DRAENEI:
-                return "Draenei";
-            default:
-                return "Other";
-        }
+        // FlashWOW: ChrRaces' name, so custom races aren't all "Other".
+        if (ChrRacesEntry const* entry = sChrRacesStore.LookupEntry(race))
+            if (entry->name[sWorld->GetDefaultDbcLocale()] && *entry->name[sWorld->GetDefaultDbcLocale()])
+                return entry->name[sWorld->GetDefaultDbcLocale()];
+        return "Other";
     }
 
     bool ParseTeam(std::string token, CityLife::TeamSide& out)
@@ -491,23 +472,12 @@ namespace CityLife
 
     TeamSide Manager::TeamForRace(uint8 race) const
     {
-        switch (race)
-        {
-            case RACE_HUMAN:
-            case RACE_DWARF:
-            case RACE_NIGHTELF:
-            case RACE_GNOME:
-            case RACE_DRAENEI:
-                return TeamSide::Alliance;
-            case RACE_ORC:
-            case RACE_UNDEAD_PLAYER:
-            case RACE_TAUREN:
-            case RACE_TROLL:
-            case RACE_BLOODELF:
-                return TeamSide::Horde;
-            default:
-                return TeamSide::Any;
-        }
+        // FlashWOW: from the core (ChrRaces' faction), so custom races (Void Elf, Vulpera, ...) get their side too;
+        // the old switch knew only the ten stock races and put the rest on neither side.
+        ChrRacesEntry const* entry = sChrRacesStore.LookupEntry(race);
+        if (!entry)
+            return TeamSide::Any;
+        return Player::TeamIdForRace(race) == TEAM_ALLIANCE ? TeamSide::Alliance : TeamSide::Horde;
     }
 
     Player* Manager::FindPlayer(uint32 guidLow) const

@@ -19,6 +19,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Opcodes.h"
+#include "DBCStores.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -399,23 +400,12 @@ namespace PvPLife
 
     TeamSide Manager::TeamForRace(uint8 race) const
     {
-        switch (race)
-        {
-            case RACE_HUMAN:
-            case RACE_DWARF:
-            case RACE_NIGHTELF:
-            case RACE_GNOME:
-            case RACE_DRAENEI:
-                return TeamSide::Alliance;
-            case RACE_ORC:
-            case RACE_UNDEAD_PLAYER:
-            case RACE_TAUREN:
-            case RACE_TROLL:
-            case RACE_BLOODELF:
-                return TeamSide::Horde;
-            default:
-                return TeamSide::Any;
-        }
+        // FlashWOW: from the core (ChrRaces' faction), so custom races (Void Elf, Vulpera, ...) get their side too;
+        // the old switch knew only the ten stock races and put the rest on neither side.
+        ChrRacesEntry const* entry = sChrRacesStore.LookupEntry(race);
+        if (!entry)
+            return TeamSide::Any;
+        return Player::TeamIdForRace(race) == TEAM_ALLIANCE ? TeamSide::Alliance : TeamSide::Horde;
     }
 
     Player* Manager::FindPlayer(uint32 guidLow) const

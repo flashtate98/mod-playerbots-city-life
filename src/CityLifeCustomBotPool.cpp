@@ -20,6 +20,7 @@
 #include "MotionMaster.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
+#include "DBCStores.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -434,8 +435,12 @@ namespace CityLife
         record.TargetLevel = targetLevel;
         record.Role = request.Role;
         std::vector<std::pair<uint8, uint8>> combinations;
-        std::array<uint8, 10> const races = {RACE_HUMAN, RACE_ORC, RACE_DWARF, RACE_NIGHTELF,
-            RACE_UNDEAD_PLAYER, RACE_TAUREN, RACE_GNOME, RACE_TROLL, RACE_BLOODELF, RACE_DRAENEI};
+        // FlashWOW: every race a character can be made as (create info for it), custom races included; the
+        // class loop below still checks each race and class pair.
+        std::vector<uint8> races;
+        for (uint8 race = 1; race < MAX_RACES; ++race)
+            if (sChrRacesStore.LookupEntry(race))
+                races.push_back(race);
         std::array<uint8, 9> const classes = {CLASS_WARRIOR, CLASS_ROGUE, CLASS_HUNTER, CLASS_PALADIN,
             CLASS_PRIEST, CLASS_MAGE, CLASS_WARLOCK, CLASS_SHAMAN, CLASS_DRUID};
         std::vector<uint8> const allowedClasses = request.Role == CustomRole::Legendary ?
